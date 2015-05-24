@@ -1,15 +1,16 @@
 using System;
 using System.Diagnostics;
+using System.Threading;
 using Foundatio.Caching;
 using Foundatio.Extensions;
 using Foundatio.Lock;
-using Foundatio.Utility;
+using Foundatio.Tests.Utility;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace Foundatio.Tests {
     public class ThrottlingLockTests : LockTestBase {
-        private readonly TimeSpan _period = TimeSpan.FromSeconds(2);
+        private readonly TimeSpan _period = TimeSpan.FromSeconds(1);
 
         protected override ILockProvider GetLockProvider() {
             return new ThrottlingLockProvider(new InMemoryCacheClient(), 5, _period);
@@ -21,32 +22,33 @@ namespace Foundatio.Tests {
             if (locker == null)
                 return;
 
-            Trace.WriteLine(DateTime.UtcNow.Subtract(DateTime.UtcNow.Floor(_period)).TotalMilliseconds);
-            Trace.WriteLine(DateTime.UtcNow.ToString("mm:ss.fff"));
-            // wait until we are at the beginning of our time bucket
-            Run.UntilTrue(() => DateTime.UtcNow.Subtract(DateTime.UtcNow.Floor(_period)).TotalMilliseconds < 100, null, TimeSpan.FromMilliseconds(50));
-            Trace.WriteLine(DateTime.UtcNow.Subtract(DateTime.UtcNow.Floor(_period)).TotalMilliseconds);
-            Trace.WriteLine(DateTime.UtcNow.ToString("mm:ss.fff"));
-
+            // sleep until start of throttling period
+            Thread.Sleep(DateTime.Now.Ceiling(_period) - DateTime.Now);
             var sw = new Stopwatch();
             sw.Start();
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i < 5; i++)
                 locker.AcquireLock("test");
-                _writer.WriteLine("Got");
-            }
             sw.Stop();
 
+            _output.WriteLine(sw.Elapsed.ToString());
             Assert.True(sw.Elapsed.TotalSeconds < 1);
 
             sw.Reset();
             sw.Start();
-            Assert.Throws<TimeoutException>(() => locker.AcquireLock("test", acquireTimeout: TimeSpan.FromSeconds(1)));
+            var result = locker.TryAcquireLock("test", acquireTimeout: TimeSpan.FromMilliseconds(250));
             sw.Stop();
+            Assert.Null(result);
+            _output.WriteLine(sw.Elapsed.ToString());
 
-            Trace.WriteLine(sw.Elapsed);
-            Assert.InRange(sw.Elapsed.TotalSeconds, 1.0, 2.2);
+            sw.Reset();
+            sw.Start();
+            result = locker.TryAcquireLock("test", acquireTimeout: TimeSpan.FromSeconds(2));
+            sw.Stop();
+            Assert.NotNull(result);
+            _output.WriteLine(sw.Elapsed.ToString());
         }
 
-        public ThrottlingLockTests(ITestOutputHelper helper) : base(helper) {}
+        public ThrottlingLockTests(CaptureFixture fixture, ITestOutputHelper output)
+            : base(fixture, output) {}
     }
 }
