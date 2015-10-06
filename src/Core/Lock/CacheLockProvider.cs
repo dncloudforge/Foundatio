@@ -48,9 +48,9 @@ namespace Foundatio.Lock {
                 monitor.Pulse();
         }
 
-        public async Task<IDisposable> AcquireLockAsync(string name, TimeSpan? lockTimeout = null, CancellationToken cancellationToken = default(CancellationToken)) {
+        public async Task<ILock> AcquireAsync(string name, TimeSpan? lockTimeout = null, CancellationToken cancellationToken = default(CancellationToken)) {
 #if DEBUG
-            Logger.Trace().Message($"AcquireLockAsync: {name}").Write();
+            Logger.Trace().Message($"AcquireAsync: {name}").Write();
 #endif
             EnsureTopicSubscription();
             if (!lockTimeout.HasValue)
@@ -126,14 +126,21 @@ namespace Foundatio.Lock {
             return (await _cacheClient.GetAsync<object>(name).AnyContext()).HasValue;
         }
 
-        public async Task ReleaseLockAsync(string name) {
+        public async Task ReleaseAsync(string name) {
 #if DEBUG
-            Logger.Trace().Message($"ReleaseLockAsync: {name}").Write();
+            Logger.Trace().Message($"ReleaseAsync: {name}").Write();
 #endif
             await _cacheClient.RemoveAsync(name).AnyContext();
             await _messageBus.PublishAsync(new CacheLockReleased { Name = name }).AnyContext();
         }
-        
+
+        public async Task RenewAsync(String name, TimeSpan? lockExtension = null) {
+            Logger.Trace().Message("RenewAsync: {0}", name).Write();
+            if (!lockExtension.HasValue)
+                lockExtension = TimeSpan.FromMinutes(20);
+            await _cacheClient.SetExpirationAsync(name, lockExtension.Value).AnyContext();
+        }
+
         public void Dispose() { }
     }
 

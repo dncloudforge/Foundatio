@@ -23,10 +23,11 @@ namespace Foundatio.Lock {
                 _throttlingPeriod = throttlingPeriod.Value;
         }
 
-        public async Task<IDisposable> AcquireLockAsync(string name, TimeSpan? lockTimeout = null, CancellationToken cancellationToken = default(CancellationToken)) {
+        public async Task<ILock> AcquireAsync(string name, TimeSpan? lockTimeout = null, CancellationToken cancellationToken = default(CancellationToken)) {
 #if DEBUG
             Logger.Trace().Message($"AcquireLockAsync: {name}").Write();
-#endif   
+#endif
+			            
             bool allowLock = false;
             byte errors = 0;
 
@@ -110,9 +111,15 @@ namespace Foundatio.Lock {
             return hitCount >= _maxHitsPerPeriod;
         }
 
-        public Task ReleaseLockAsync(string name) {
+        public Task ReleaseAsync(string name) {
 #if DEBUG
-            Logger.Trace().Message("ReleaseLockAsync: {0}", name).Write();
+            Logger.Trace().Message("ReleaseAsync: {0}", name).Write();
+#endif
+            return TaskHelper.Completed();
+        }
+        public Task RenewAsync(String name, TimeSpan? lockExtension = null) {
+#if DEBUG
+            Logger.Trace().Message("RenewAsync: {0}", name).Write();
 #endif
             return TaskHelper.Completed();
         }
