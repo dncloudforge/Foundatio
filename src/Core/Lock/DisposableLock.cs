@@ -14,9 +14,13 @@ namespace Foundatio.Lock {
         }
 
         public async void Dispose() {
+#if DEBUG
             Logger.Trace().Message($"Disposing lock: {_name}").Write();
+#endif
             await _lockProvider.ReleaseAsync(_name).AnyContext();
+#if DEBUG
             Logger.Trace().Message($"Disposed lock: {_name}").Write();
+#endif
         }
 
         public async Task RenewAsync(TimeSpan? lockExtension = null) {
