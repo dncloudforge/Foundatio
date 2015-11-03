@@ -1,8 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 
-using System;
-
 namespace Foundatio.Repositories.Queries {
     public interface IIdentityQuery {
         List<string> Ids { get; }
