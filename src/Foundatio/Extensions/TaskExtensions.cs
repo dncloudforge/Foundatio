@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Nito.AsyncEx;
 
 namespace Foundatio.Extensions {
-    public static class TaskExtensions {
+    internal static class TaskExtensions {
         public static Task WaitAsync(this AsyncManualResetEvent resetEvent, TimeSpan timeout) {
             return resetEvent.WaitAsync(timeout.ToCancellationToken());
         }
