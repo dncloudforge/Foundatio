@@ -96,11 +96,12 @@ namespace Foundatio.Tests.Jobs {
                     _logger.LogInformation("Done enqueueing");
 
                     var cancellationTokenSource = new CancellationTokenSource();
-                    await Run.InParallelAsync(jobCount, async index => {
+                    await Run.InParallelAsync(jobCount, index => {
                         var queue = queues[index - 1];
                         var job = new SampleQueueJob(queue, metrics, Log);
                         job.RunUntilEmpty(cancellationTokenSource.Token);
                         cancellationTokenSource.Cancel();
+                        return Task.CompletedTask;
                     });
                     _logger.LogInformation("Done running jobs until empty");
 
